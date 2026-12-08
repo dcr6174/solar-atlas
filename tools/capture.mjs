@@ -33,7 +33,7 @@ try{
  await page.locator('#date-input').fill('10000-12-31 CE');await page.locator('#date-input').press('Tab');
  if(!page.url().includes('date=10000-12-31-CE'))throw Error('Calendar endpoint is broken');
  await page.locator('#date-input').fill('1969-07-20 CE');await page.locator('#date-input').press('Tab');
- await page.waitForTimeout(1000);await page.screenshot({path:'media/desktop.png'});
+ await page.evaluate(()=>document.activeElement?.blur());await page.mouse.move(720,300);await page.waitForTimeout(1000);await page.screenshot({path:'media/desktop.png'});
  await page.locator('#fullscreen').click();
  if(!await page.evaluate(()=>document.documentElement.classList.contains('cinema'))||await page.locator('.bodies').isVisible()||await page.locator('.timeline').isVisible()||await page.locator('#play-state').textContent()!=='PLAYING'||await page.locator('#speed').inputValue()!=='10')throw Error('Desktop cinema did not hide controls and start at 10 days per second');
  await page.waitForTimeout(700);await page.screenshot({path:'media/fullscreen.png'});
