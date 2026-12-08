@@ -18,7 +18,12 @@ const icons={
  play:'<path d="m8 5 11 7-11 7Z"/>',pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
  reverse:'<path d="m11 6-7 6 7 6m9-12-7 6 7 6"/>',
  'step-back':'<path d="M5 5v14m14-14-10 7 10 7Z"/>',
- 'step-next':'<path d="M19 5v14M5 5l10 7-10 7Z"/>'
+ 'step-next':'<path d="M19 5v14M5 5l10 7-10 7Z"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 3.9M12 17h.01"/>',
+ sliders:'<path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+ back:'<path d="M15 6l-6 6 6 6"/>',
+ hand:'<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5V4.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L3.6 15a1.6 1.6 0 0 1 2.6-1.8L9 15.5"/>',
+ keyboard:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'
 };
 const icon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]||icons.info}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
@@ -165,7 +170,7 @@ function setView(mode='overview'){
  const offset=mode==='top'?new THREE.Vector3(0,distance,0.001):new THREE.Vector3(distance*.1,distance*.53,distance*.86);
  flyTo(new THREE.Vector3(),offset);setActiveView(mode==='inner'?'inner-view':mode==='top'?'top-view':'overview');
  $('scene-title').innerHTML=(mode==='inner'?'The inner worlds':'Our solar system')+'<span>.</span>';
- $('scene-subtitle').textContent=mode==='inner'?'Four rocky worlds. A closer perspective.':'Select a planet, travel through time, or enter fullscreen.';
+ $('scene-subtitle').textContent=mode==='inner'?'Four rocky worlds. A closer perspective.':'Pick a planet, then move through time.';
  updateInspector();
 }
 function focusBody(id=state.selected){
@@ -179,7 +184,13 @@ function focusBody(id=state.selected){
 }
 function resize(){
  const bounds=$('scene').getBoundingClientRect();viewWidth=bounds.width;viewHeight=bounds.height;
- camera.aspect=viewWidth/viewHeight;camera.updateProjectionMatrix();renderer.setSize(viewWidth,viewHeight);
+ camera.aspect=viewWidth/viewHeight;
+ // Keep the scene full-bleed but centre the solar system in the space left between the floating top and bottom controls.
+ const top=document.querySelector('.topbar').getBoundingClientRect().bottom,dock=$('app').querySelector('.timeline').getBoundingClientRect();
+ const dockHeight=dock.height?bounds.bottom-dock.top:0;document.documentElement.style.setProperty('--timeline-h',Math.max(0,dockHeight)+'px');
+ const shift=Math.round(Math.max(-viewHeight/4,Math.min(viewHeight/4,(dockHeight+(innerWidth<=900&&dockHeight?96:0)-(top>bounds.top+8?top-bounds.top:0))/2)));
+ if(shift)camera.setViewOffset(viewWidth,viewHeight,0,shift,viewWidth,viewHeight);else camera.clearViewOffset();
+ camera.updateProjectionMatrix();renderer.setSize(viewWidth,viewHeight);
 }
 function updateLabels(){
  if(!$('labels-toggle').checked){$('labels').hidden=true;return;}$('labels').hidden=false;
@@ -248,7 +259,7 @@ function connectUI(){
  };
  $('fullscreen').onclick=async()=>{if(document.documentElement.classList.contains('cinema')){setCinema(false);if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});return;}setCinema(true);if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen().catch(()=>{});};
  document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)setCinema(true);else if(document.documentElement.classList.contains('cinema'))setCinema(false);});
- const openGuide=()=>{setPlaying(false);$('guide').showModal();};$('help').onclick=openGuide;$('model-info').onclick=openGuide;$('close-guide').onclick=()=>$('guide').close();
+ const openGuide=()=>{setPlaying(false);$('guide').showModal();};$('help').onclick=openGuide;$('model-info').onclick=()=>{openGuide();const details=$('guide').querySelector('details');if(details)details.open=true;};$('display-toggle').onclick=()=>{const open=!document.documentElement.classList.contains('show-display');document.documentElement.classList.toggle('show-display',open);$('display-toggle').setAttribute('aria-expanded',String(open));$('display-toggle').classList.toggle('active',open);};$('close-guide').onclick=()=>$('guide').close();
  $('guide').addEventListener('click',event=>{if(event.target===$('guide')){const box=$('guide').getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)$('guide').close();}});
  document.addEventListener('keydown',event=>{
   if($('guide').open||event.altKey||event.metaKey||event.ctrlKey||/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(event.target.tagName))return;
@@ -307,7 +318,7 @@ function start(){
  manager.onLoad=()=>{$('loading').hidden=true;if(assetErrors.length)notify('Some surface maps could not load. Reload to try again.');};
  createObjects(new THREE.TextureLoader(manager));for(const id of ['moon','pluto']){const visible=initialHash.body===id;objects.get(id).root.visible=visible;const orbit=orbitLines.get(id);if(orbit)orbit.visible=visible;$(id+'-toggle').checked=visible;}selectBody(initialHash.body||'sun',{show:false});makeBodyList();resize();connectUI();updateDateUI(true);setView('overview');window.addEventListener('hashchange',()=>{const next=readHash();applyingHash=true;try{if(next.date!==null)setDate(next.date);if(next.body){if(!optionalVisible(next.body))$(next.body+'-toggle').click();selectBody(next.body);}}finally{applyingHash=false;}});
  if(innerWidth<=560)showInformation(false);
- new ResizeObserver(()=>{resize();}).observe($('scene'));
+ {const observer=new ResizeObserver(()=>{resize();});observer.observe($('scene'));observer.observe(document.querySelector('.timeline'));};
  window.addEventListener('pagehide',()=>{cancelAnimationFrame(frameID);controls.dispose();renderer.dispose();},{once:true});
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();setPlaying(false);cancelAnimationFrame(frameID);$('webgl-error').hidden=false;});
  frameID=requestAnimationFrame(tick);registerAgentTools();
