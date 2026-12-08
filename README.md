@@ -18,9 +18,9 @@ An interactive 3D solar system and time explorer. Follow the eight planets, move
 
 ## Explore
 
-- Drag, swipe, or use **W A S D** to rotate the camera; scroll or pinch to zoom. Click a body or choose it from the list.
+- Drag, swipe, or use **W A S D** to rotate the camera; scroll or pinch to zoom. Click a body or choose it from the list. **Help** (the ? button) lists every mouse, touch and keyboard gesture.
 - Follow the Sun and planets, including Earth, up close; switch between overview, inner planets, and top views. Earth uses the same follow controls as the other planets.
-- The desktop and mobile layouts adapt automatically to screen size. On mobile, the planet selector scrolls horizontally and details open as a compact panel.
+- The desktop and mobile layouts adapt automatically to screen size. On mobile, planets sit in a swipeable row above the time controls, details open as a bottom sheet, and display options live behind the sliders button.
 - Scrub calendar time from 10,000 BCE through 10,000 CE. Type a date such as `0044-03-15 BCE` or `10000-12-31 CE`. The slider moves in one-day steps and stays aligned with the date field. Play or reverse at adjustable speeds.
 - Copy the browser URL to share the selected body and date, for example [`#date=1969-07-20-CE&body=earth`](https://dcr6174.github.io/solar-atlas/#date=1969-07-20-CE&body=earth).
 - Toggle the Moon, Pluto, orbital paths, labels, and stars. Choose compact or proportional orbital distance.
