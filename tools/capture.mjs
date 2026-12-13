@@ -69,6 +69,20 @@ try{
  await small.locator('#body-list [data-body="moon"]').count().then(count=>{if(count)throw Error('Moon should also start hidden on mobile');});
  await small.locator('#back-system').click();await small.locator('#show-info').click();await small.waitForTimeout(700);await small.screenshot({path:'media/mobile.png'});await small.locator('#close-info').click();await small.locator('#time-slider').press('Home');
  if(!small.url().includes('date=10000-01-01-BCE')||await small.locator('#date-input').inputValue()!=='10000-01-01 BCE')throw Error('Mobile timeline and date are out of sync');
+ // Exercise a delayed native entry and the in-page fallback without relying on timing.
+ await small.evaluate(()=>{
+  const root=document.documentElement, toggle=document.getElementById('fullscreen');
+  let active=null;
+  Object.defineProperty(document,'fullscreenElement',{configurable:true,get:()=>active});
+  document.exitFullscreen=async()=>{active=null;document.dispatchEvent(new Event('fullscreenchange'));};
+  root.requestFullscreen=async()=>{await Promise.resolve();active=root;document.dispatchEvent(new Event('fullscreenchange'));};
+  toggle.click();toggle.click();
+ });
+ if(await small.evaluate(()=>!!document.fullscreenElement)||!await small.locator('#body-list').isVisible()||await small.locator('#play-state').textContent()!=='PAUSED')throw Error('Late fullscreen entry hid the planet picker');
+ await small.evaluate(()=>{document.documentElement.requestFullscreen=undefined;});
+ await small.locator('#fullscreen').click();
+ await small.keyboard.press('Escape');
+ if(!await small.locator('.timeline').isVisible())throw Error('Escape did not leave in-page cinema');
  await mobile.close();
  // Record a short product walkthrough separately from the validation sequence.
  const tour=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,recordVideo:{dir:'media',size:{width:1280,height:800}}});

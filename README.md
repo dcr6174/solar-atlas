@@ -1,6 +1,8 @@
 # Solar Atlas
 
-An interactive 3D solar system and time explorer. Follow the eight planets, move through dates from **10,000 BCE to 10,000 CE**, and switch to an immersive fullscreen view.
+Explore the solar system in a WebGL2 browser. Choose **Earth**, enter `1969-07-20 CE` and press Tab. Move the timeline one step to the right and the date should read `1969-07-21 CE`. Copy the URL to share that view.
+
+[Run locally](#run-locally) with Node.js 18+ and `npm start`. The timeline spans **10,000 BCE to 10,000 CE**. Dates outside the [fitted range](#scientific-scope) are illustrative.
 
 [**Launch the interactive demo**](https://dcr6174.github.io/solar-atlas/) · [Watch the short demo](media/demo.webm) · [View the source](https://github.com/dcr6174/solar-atlas)
 
@@ -12,7 +14,7 @@ An interactive 3D solar system and time explorer. Follow the eight planets, move
 | --- | --- |
 | [![Fullscreen Solar Atlas view without the timeline](media/fullscreen.png)](media/fullscreen.png) | [![Solar Atlas mobile layout with planet selector and time controls](media/mobile.png)](media/mobile.png) |
 
-**Try it:** Select Earth, choose **Explore up close**, then use the fullscreen button. Fullscreen hides the timeline and starts time at 10 days per second when playback was paused. If time is already playing, it continues at the selected speed. An immersive in-page view remains available when native fullscreen is unavailable.
+**Try it:** Select Earth, choose **Explore up close**, then use the fullscreen button. Fullscreen hides the timeline and starts time at 10 days per second when playback was paused. If time is already playing, it continues at the selected speed. If native fullscreen is unavailable, press Escape or tap the fullscreen button again to return from the in-page view.
 
 [Watch the short walkthrough](media/demo.webm) · [Support the project](https://buymeacoffee.com/dcr6174)
 
@@ -71,7 +73,17 @@ npm test
 npm run check
 ```
 
+To check the demo video, open http://localhost:8080/media/demo.webm in a WebM-capable browser while the preview server is running. The browser should show a video player. The preview test verifies the media types for the video, planet textures and app manifest. A separate test checks that upgrading the offline cache leaves other apps’ data alone.
+
 Tests cover the eight planets' orbital bounds across the JPL fitted 3000 BCE–3000 CE interval, BCE/CE and leap-year validation, 10,000 BCE–10,000 CE slider boundaries, and an Earth J2000 sanity check. Browser visual behavior requires a WebGL2 browser and is separate from these checks.
+
+To check the desktop and mobile controls, run these commands in a disposable checkout. The capture script uses port 8080 and replaces the screenshots and video under `media/`. Review the results before including them in a change.
+
+```bash
+npm install --no-save playwright
+npx playwright install chromium
+node tools/capture.mjs
+```
 
 ## Scientific scope
 

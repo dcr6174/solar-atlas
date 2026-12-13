@@ -257,12 +257,32 @@ function connectUI(){
   else if(autoStartedCinema){setPlaying(false);state.speed=preCinemaSpeed;$('speed').value=String(preCinemaSpeed);autoStartedCinema=false;}
   resize();
  };
- $('fullscreen').onclick=async()=>{if(document.documentElement.classList.contains('cinema')){setCinema(false);if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});return;}setCinema(true);if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen().catch(()=>{});};
- document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)setCinema(true);else if(document.documentElement.classList.contains('cinema'))setCinema(false);});
+ // The native request can complete after a second tap has closed the in-page view.
+ const inCinema=()=>document.documentElement.classList.contains('cinema');
+ const leaveCinema=()=>{
+  setCinema(false);
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ };
+ $('fullscreen').onclick=()=>{
+  if(inCinema()){leaveCinema();return;}
+  setCinema(true);
+  $('support-toggle').setAttribute('aria-expanded','false');
+  document.documentElement.requestFullscreen?.().catch(()=>{}); // Keep in-page mode on denial.
+ };
+ document.addEventListener('fullscreenchange',()=>{
+  if(!document.fullscreenElement)setCinema(false);
+  else if(!inCinema())leaveCinema(); // A late entry must not reopen the controls-free view.
+ });
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&inCinema()&&!document.fullscreenElement){
+   event.preventDefault();
+   leaveCinema();
+  }
+ });
  const openGuide=()=>{setPlaying(false);$('guide').showModal();};$('help').onclick=openGuide;$('model-info').onclick=()=>{openGuide();const details=$('guide').querySelector('details');if(details)details.open=true;};$('display-toggle').onclick=()=>{const open=!document.documentElement.classList.contains('show-display');document.documentElement.classList.toggle('show-display',open);$('display-toggle').setAttribute('aria-expanded',String(open));$('display-toggle').classList.toggle('active',open);};$('close-guide').onclick=()=>$('guide').close();
  $('guide').addEventListener('click',event=>{if(event.target===$('guide')){const box=$('guide').getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)$('guide').close();}});
  document.addEventListener('keydown',event=>{
-  if($('guide').open||event.altKey||event.metaKey||event.ctrlKey||/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(event.target.tagName))return;
+  if(event.defaultPrevented||$('guide').open||event.altKey||event.metaKey||event.ctrlKey||/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(event.target.tagName))return;
   if(['KeyW','KeyA','KeyS','KeyD'].includes(event.code)){event.preventDefault();flight=null;const offset=camera.position.clone().sub(controls.target);const spherical=new THREE.Spherical().setFromVector3(offset);spherical.theta+=event.code==='KeyA'?.12:event.code==='KeyD'?-.12:0;spherical.phi=Math.max(.05,Math.min(Math.PI-.05,spherical.phi+(event.code==='KeyW'?.12:event.code==='KeyS'?-.12:0)));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(spherical));controls.update();return;}
   if(event.code==='Space'){event.preventDefault();setPlaying(!state.playing);}
   if(event.key==='ArrowLeft'){event.preventDefault();setDate(state.date-DAY);}
