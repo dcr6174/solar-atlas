@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { planets, position, elements, DAY, MIN_DATE, MAX_DATE, parseDate } from './orbits.js';
+import { overviewDistance, placeLabel } from './view.js';
 import { JPL_MIN, JPL_MAX, TOTAL_DAYS, formatDate, dateKey, sliderToTime, timeToSlider, utcDate } from './timeline.js';
 
 const $=id=>document.getElementById(id);
@@ -164,8 +165,8 @@ function setView(mode='overview'){
  state.view=mode;state.following=null;controls.enablePan=true;
  $('back-system').hidden=true;
  const maxRadius=state.scale==='actual'?($('pluto-toggle').checked?400:307):($('pluto-toggle').checked?86:72);
- const mobile=innerWidth<900;const aspect=Math.max(.55,camera.aspect);
- let distance=maxRadius*(mobile?2.1:1.72)*Math.max(1,1.25/aspect);
+ const mobile=innerWidth<900;
+ let distance=overviewDistance(maxRadius,camera.aspect,mobile,camera.fov);
  if(mode==='inner')distance=state.scale==='actual'?48:53;
  const offset=mode==='top'?new THREE.Vector3(0,distance,0.001):new THREE.Vector3(distance*.1,distance*.53,distance*.86);
  flyTo(new THREE.Vector3(),offset);setActiveView(mode==='inner'?'inner-view':mode==='top'?'top-view':'overview');
@@ -184,7 +185,7 @@ function focusBody(id=state.selected){
 }
 function resize(){
  const bounds=$('scene').getBoundingClientRect();viewWidth=bounds.width;viewHeight=bounds.height;
- camera.aspect=viewWidth/viewHeight;
+ camera.aspect=viewWidth/viewHeight;labelSize.clear();
  // Keep the scene full-bleed but centre the solar system in the space left between the floating top and bottom controls.
  const top=document.querySelector('.topbar').getBoundingClientRect().bottom,dock=$('app').querySelector('.timeline').getBoundingClientRect();
  const dockHeight=dock.height?bounds.bottom-dock.top:0;document.documentElement.style.setProperty('--timeline-h',Math.max(0,dockHeight)+'px');
@@ -192,13 +193,19 @@ function resize(){
  if(shift)camera.setViewOffset(viewWidth,viewHeight,0,shift,viewWidth,viewHeight);else camera.clearViewOffset();
  camera.updateProjectionMatrix();renderer.setSize(viewWidth,viewHeight);
 }
+const labelSize=new Map();
+function measureLabel(id,label){let size=labelSize.get(id);if(!size){size={width:label.offsetWidth,height:label.offsetHeight};labelSize.set(id,size);}return size;}
 function updateLabels(){
  if(!$('labels-toggle').checked){$('labels').hidden=true;return;}$('labels').hidden=false;
  const box=$('scene').getBoundingClientRect(),parent=$('universe').getBoundingClientRect();
  objects.forEach((item,id)=>{
   const label=labels.get(id);projected.copy(item.root.position).project(camera);
   const visible=optionalVisible(id)&&projected.z>-1&&projected.z<1&&Math.abs(projected.x)<1&&Math.abs(projected.y)<1&&state.following!==id;
-  label.hidden=!visible;if(visible){label.style.left=((projected.x+1)*viewWidth/2+box.left-parent.left)+'px';label.style.top=((-projected.y+1)*viewHeight/2+box.top-parent.top)+'px';}
+  label.hidden=!visible;if(!visible)return;
+  const x=(projected.x+1)*viewWidth/2+box.left-parent.left,y=(-projected.y+1)*viewHeight/2+box.top-parent.top;
+  const {width,height}=measureLabel(id,label);
+  const placed=placeLabel({x,y,width,height,viewWidth,viewHeight});
+  label.style.left=placed.left+'px';label.style.top=placed.top+'px';
  });
 }
 function tick(now){
